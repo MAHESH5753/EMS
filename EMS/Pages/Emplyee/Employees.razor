@@ -1,0 +1,263 @@
+@page "/employees"
+@inject EmployeeService service
+@inject AuthService auth
+@inject NavigationManager nav
+@inject IJSRuntime js
+
+<Toast @ref="toast"></Toast>
+<h3>Employee List</h3>
+
+<div class="row mb-3">
+
+    <div class="col-md-4">
+        <input class="form-control"
+               placeholder="Search employee"
+               @bind="search" />
+    </div>
+   
+    <div class="col-md-2">
+        <select class="form-control"
+                value="@pagesize"
+                @onchange="ChangePageSize">
+
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <button class="btn btn-primary"
+                @onclick="Search">
+            Search
+        </button>
+    </div>
+
+    <div class="col-md-2">
+        <button class="btn btn-success"
+                @onclick="AddEmployee">
+            Add Employee
+        </button>
+    </div>
+
+</div>
+
+<table class="table table-bordered">
+
+    <thead>
+        <tr>
+            <th>EmpCode</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Designation</th>
+            <th>Salary</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var item in employees)
+        {
+            <tr>
+
+                <td>@item.EmpCode</td>
+                <td>@item.Name</td>
+                <td>@item.Email</td>
+                <td>@item.Designation</td>
+                <td>@item.Salary</td>
+
+                <td>
+
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="(()=>Edit(item.Id))">
+                        Edit
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="(()=>Delete(item))">
+                        Delete
+                    </button>
+
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+<div class="mt-2">
+
+    Page <b>@(page)</b> of <b>@totalPages</b>
+    @using EMS.Services
+@using EMS.Shared
+@using EMS.ViewModels
+
+<button class="btn btn-secondary btn-sm"
+            @onclick="Prev">
+        Prev
+    </button>
+
+    <button class="btn btn-secondary btn-sm"
+            @onclick="Next">
+        Next
+    </button>
+
+</div>
+
+@code {
+    Toast toast;
+    List<EmployeeViewModel> employees = new();
+
+    string search = "";
+
+    int page = 1;
+    int pagesize = 10;
+
+    int total;
+    int totalPages;
+
+
+    async Task LoadEmployees()
+    {
+        try
+        {
+            var result = await service.GetEmployees(page, pagesize, search);
+
+            employees = result.data;
+
+            total = result.total;
+
+            totalPages = (int)Math.Ceiling((double)total / pagesize);
+        }
+        catch (Exception ex)
+        {
+            await toast.Show($"Error loading employees : {ex.Message}");
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    void AddEmployee()
+    {
+        nav.NavigateTo("/employee/add");
+    }
+
+    void Edit(int id)
+    {
+        nav.NavigateTo($"/employee/edit/{id}");
+    }
+
+    async Task Delete(int id)
+    {
+        bool confirm = await js.InvokeAsync<bool>("confirm", "Are you sure to delete?");
+
+        if (confirm)
+        {
+            await service.DeleteEmployee(id);
+
+            await LoadEmployees();
+        }
+    }
+
+    async Task Delete(EmployeeViewModel emp)
+    {
+        try
+        {
+            //var emp = employees.FirstOrDefault(x => x.Id == id);
+
+            bool confirm = await js.InvokeAsync<bool>("confirm", $"Delete {emp.EmpCode} - {emp.Name}?");
+
+            if (confirm)
+            {
+                await service.DeleteEmployee(emp.Id);
+
+                await LoadEmployees();
+
+                await toast.Show($"Employee Deleted : {emp.EmpCode} - {emp.Name}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await toast.Show($"Delete Failed : {ex.Message}");
+        }
+    }
+
+    async Task Search()
+    {
+        try
+        {
+            page = 1;
+
+            await LoadEmployees();
+        }
+        catch (Exception ex)
+        {
+            await toast.Show($"Search error : {ex.Message}");
+        }
+    }
+
+    async Task Next()
+    {
+        try
+        {
+            if (page < totalPages)
+            {
+                page++;
+
+                await LoadEmployees();
+            }
+        }
+        catch (Exception ex)
+        {
+            await toast.Show(ex.Message);
+        }
+    }
+
+    async Task Prev()
+    {
+        try
+        {
+            if (page > 1)
+            {
+                page--;
+
+                await LoadEmployees();
+            }
+        }
+        catch (Exception ex)
+        {
+            await toast.Show(ex.Message);
+        }
+    }
+
+    async Task ChangePageSize(ChangeEventArgs e)
+    {
+        pagesize = Convert.ToInt32(e.Value);
+
+        page = 1;
+
+        await LoadEmployees();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var loggedIn = await auth.IsAuthenticated();
+
+        if (!loggedIn)
+        {
+            nav.NavigateTo("/"); //login
+            return;
+        }
+
+        await auth.AttachToken();
+
+        await LoadEmployees();
+    }
+    
+}

@@ -1,0 +1,136 @@
+﻿@page "/employee/add"
+@page "/employee/edit/{id:int}"
+@using EMS.Services
+@using EMS.Shared
+@using EMS.ViewModels
+
+@inject EmployeeService service
+@inject AuthService auth
+@inject NavigationManager nav
+
+<h3>@title</h3>
+
+<Toast @ref="toast"></Toast>
+
+<EditForm Model="emp" OnValidSubmit="Save">
+
+    <DataAnnotationsValidator />
+
+    <div class="row">
+
+        <div class="col-md-4">
+            <label>Employee Code</label>
+            <InputText class="form-control" @bind-Value="emp.EmpCode" />
+            <ValidationMessage For="@(() => emp.EmpCode)" />
+        </div>
+
+        <div class="col-md-4">
+            <label>Name</label>
+            <InputText class="form-control" @bind-Value="emp.Name" />
+            <ValidationMessage For="@(() => emp.Name)" />
+        </div>
+
+        <div class="col-md-4">
+            <label>Email</label>
+            <InputText class="form-control" @bind-Value="emp.Email" />
+            <ValidationMessage For="@(() => emp.Email)" />
+        </div>
+
+        <div class="col-md-4 mt-2">
+            <label>Designation</label>
+            <InputText class="form-control" @bind-Value="emp.Designation" />
+            <ValidationMessage For="@(() => emp.Designation)" />
+        </div>
+
+        <div class="col-md-4 mt-2">
+            <label>Salary</label>
+            <InputNumber class="form-control" @bind-Value="emp.Salary" />
+            <ValidationMessage For="@(() => emp.Salary)" />
+        </div>
+
+    </div>
+
+    <div class="mt-3">
+
+        <button class="btn btn-success">
+            Save
+        </button>
+
+        <button class="btn btn-secondary"
+                type="button"
+                @onclick="Cancel">
+            Cancel
+        </button>
+
+    </div>
+
+</EditForm>
+
+@code {
+
+    [Parameter]
+    public int? id { get; set; }
+
+    Toast toast;
+    EmployeeViewModel emp = new();
+
+    string title = "Add Employee";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var loggedIn = await auth.IsAuthenticated();
+
+        if (!loggedIn)
+        {
+            nav.NavigateTo("/"); //login
+            return;
+        }
+
+        await auth.AttachToken();
+
+        if (id != null)
+        {
+            title = "Edit Employee";
+
+            emp = await service.GetEmployee(id.Value);
+        }
+    }
+
+    async Task Save()
+    {
+        try
+        {
+            if (id == null)
+            {
+                await service.AddEmployee(emp);
+
+                await toast.Show($"Employee Added : {emp.EmpCode} - {emp.Name}");
+            }
+            else
+            {
+                await service.UpdateEmployee(id.Value, emp);
+
+                await toast.Show($"Employee Updated : {emp.EmpCode} - {emp.Name}");
+            }
+
+            nav.NavigateTo("/employees");
+        }
+        catch (Exception ex)
+        {
+            await toast.Show($"Save Failed : {ex.Message}");
+        }
+    }
+
+    void Cancel()
+    {
+        try
+        {
+            nav.NavigateTo("/employees");
+        }
+        catch (Exception ex)
+        {
+            toast.Show(ex.Message);
+        }
+    }
+
+}

@@ -1,0 +1,92 @@
+﻿@page "/register"
+@using EMS.Services
+@using EMS.Shared
+@using EMS_API.ViewModels
+
+@inject AuthService auth
+@inject NavigationManager nav
+
+<h3>User Registration</h3>
+<Toast @ref="toast"></Toast>
+
+<EditForm Model="user" OnValidSubmit="RegisterUser">
+
+    <DataAnnotationsValidator />
+
+    <div class="col-md-4">
+
+        <label>Username</label>
+        <InputText class="form-control" @bind-Value="user.Username" />
+        <ValidationMessage For="@(() => user.Username)" />
+
+        <label class="mt-2">Password</label>
+        <InputText type="password" class="form-control"
+                   @bind-Value="user.Password" />
+        <ValidationMessage For="@(() => user.Password)" />
+
+        <label class="mt-2">Role</label>
+        <InputText class="form-control" @bind-Value="user.Role" />
+
+        <br />
+
+        <button class="btn btn-success">
+            Register
+        </button>
+
+        <button type="button"
+                class="btn btn-secondary ms-2"
+                @onclick="Cancel">
+            Cancel
+        </button>
+
+    </div>
+
+</EditForm>
+
+@if (message != "")
+{
+    <p class="text-success mt-2">@message</p>
+}
+
+@if (error != "")
+{
+    <p class="text-danger mt-2">@error</p>
+}
+
+@code {
+
+    RegisterViewModel user = new();
+    Toast toast;
+    string message = "";
+    string error = "";
+
+    async Task RegisterUser()
+    {
+        try
+        {
+            await auth.Register(user);
+
+            message = "User created successfully";
+            await toast.Show($"{message}");
+            
+            nav.NavigateTo("/"); //login
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    void Cancel()
+    {
+        nav.NavigateTo("/"); //login
+    }
+
+}
+
+
+<style>
+    .top-row {
+        display: none !important
+    }
+</style>

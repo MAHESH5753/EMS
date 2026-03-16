@@ -1,0 +1,81 @@
+﻿@page "/"
+@using EMS.Services
+@using EMS_API.ViewModels
+
+@inject AuthService auth
+@inject NavigationManager nav
+
+<h3>Login</h3>
+
+<EditForm Model="login" OnValidSubmit="LoginUser">
+
+    <DataAnnotationsValidator />
+
+    <div class="col-md-4">
+
+        <label>Username</label>
+        <InputText class="form-control"
+                   @bind-Value="login.Username" />
+        <ValidationMessage For="@(() => login.Username)" />
+
+        <label class="mt-2">Password</label>
+        <InputText type="password"
+                   class="form-control"
+                   @bind-Value="login.Password" />
+        <ValidationMessage For="@(() => login.Password)" />
+
+        <br />
+
+        <button class="btn btn-primary" type="submit">
+            Login
+        </button>
+        or
+        <button class="btn btn-secondary ms-2"
+                @onclick="onclickRegister">
+            Register
+        </button>
+    </div>
+
+</EditForm>
+
+@if (error != "")
+{
+    <p class="text-danger mt-2">@error</p>
+}
+
+@code {
+
+    LoginViewModel login = new();
+
+    string error = "";
+
+    async Task LoginUser()
+    {
+        try
+        {
+            var success = await auth.Login(login);
+
+            if (success)
+            {
+                nav.NavigateTo("/employees");
+            }
+            else
+            {
+                error = "Invalid username or password";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+    void onclickRegister()
+    {
+        nav.NavigateTo("/register"); //login
+    }
+}
+<style>
+    .top-row{
+        display:none !important
+    }
+</style>

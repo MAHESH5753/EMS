@@ -1,0 +1,45 @@
+﻿@inherits LayoutComponentBase
+@using EMS.Services
+@using EMS_API.ViewModels
+
+@inject AuthService auth
+@inject NavigationManager nav
+@inject IJSRuntime js
+
+
+<div class="page">
+    @* <div class="sidebar">
+        <NavMenu />
+    </div> *@
+
+    <main>
+        <div class="top-row px-4">
+           @*  <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a> *@
+
+            <button class="btn btn-danger" @onclick="LogoutUser">
+                Logout
+            </button>
+
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+
+    async Task LogoutUser()
+    {
+        bool confirm = await js.InvokeAsync<bool>("confirm", "Are you sure you want to logout?");
+
+        if (confirm)
+        {
+            await auth.Logout();
+
+            nav.NavigateTo("/", true); //login
+        }
+    }
+
+}
